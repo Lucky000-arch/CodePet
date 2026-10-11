@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-electron
+release
+release-tilly
+.env
+.DS_Store
+.test-artifacts/

@@ -1,0 +1,69 @@
+{
+  "name": "codepet",
+  "version": "0.1.0",
+  "description": "A quiet, animated coding companion for the Windows desktop.",
+  "main": "dist-electron/main/main.js",
+  "author": "CodePet",
+  "license": "MIT",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "npm run build:electron && concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && node tools/start-electron.mjs\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run --config vitest.config.mts",
+    "test:desktop": "vitest run --config vitest.desktop.config.mts",
+    "voice:check": "npm run build:electron && node tools/check-voice.mjs",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.node.json",
+    "build": "npm run typecheck && npm run test && npm run build:renderer && npm run build:electron",
+    "package:win": "npm run build && electron-builder --win nsis --config.directories.output=release-tilly",
+    "lint": "eslint . --ext .ts,.tsx",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "chokidar": "4.0.3",
+    "react": "latest",
+    "react-dom": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "latest",
+    "concurrently": "latest",
+    "electron": "latest",
+    "electron-builder": "latest",
+    "eslint": "latest",
+    "playwright": "1.64.0",
+    "typescript": "latest",
+    "typescript-eslint": "latest",
+    "vite": "latest",
+    "vitest": "latest",
+    "wait-on": "latest"
+  },
+  "build": {
+    "appId": "com.codepet.desktop",
+    "productName": "CodePet",
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "!dist-electron/**/*.test.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release-tilly"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "CodePet-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
