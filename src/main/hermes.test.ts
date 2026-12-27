@@ -192,6 +192,21 @@ describe('Hermes process safety boundary', () => {
     expect(launch).toHaveBeenCalledTimes(1);
   });
 
+  it('canonicalizes Hermes compact command proposals into executable and argv entries', async () => {
+    const { project, children, runner } = fixture();
+    cleanupDirectories.push(project);
+    const request = runner.run({ prompt: 'run the tests', cwd: project });
+    await flush();
+    children[0].reply({ text: 'Running tests.', toolCalls: [{ command: 'npm test', args: [] }] });
+
+    await expect(request).resolves.toEqual({
+      text: 'Running tests.',
+      toolCalls: [{ command: 'npm', args: ['test'] }],
+    });
+    expect(isAllowedHermesToolCall({ command: 'npm test', args: [] })).toBe(true);
+    expect(isAllowedHermesToolCall({ command: 'npm run test', args: [] })).toBe(false);
+  });
+
   it('rejects model tool calls outside the explicit read-only allowlist', async () => {
     const { project, children, runner } = fixture();
     cleanupDirectories.push(project);

@@ -177,12 +177,27 @@ function sameArguments(left: readonly string[], right: readonly string[]): boole
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
+/**
+ * Hermes sometimes emits the human-readable command as one string, such as
+ * { command: 'npm test', args: [] }. Accept only the four exact compact forms
+ * and normalize them to the executable-plus-argv representation used by the
+ * confirmation and execution boundaries. No general command parsing occurs.
+ */
+function canonicalAllowedHermesToolCall(command: string, args: readonly string[]): HermesToolCall | null {
+  const exact = HERMES_TOOL_ALLOWLIST.find((allowed) => allowed.command === command && sameArguments(allowed.args, args));
+  if (exact) return { command: exact.command, args: [...exact.args] };
+
+  const compact = HERMES_TOOL_ALLOWLIST.find((allowed) => args.length === 0
+    && command === [allowed.command, ...allowed.args].join(' '));
+  return compact ? { command: compact.command, args: [...compact.args] } : null;
+}
+
 /** Return true only for one of the four exact, read-only command proposals. */
 export function isAllowedHermesToolCall(value: unknown): value is HermesToolCall {
   if (!isRecord(value) || typeof value.command !== 'string' || !Array.isArray(value.args)
     || !value.args.every((arg): arg is string => typeof arg === 'string')) return false;
   const args = value.args as string[];
-  return HERMES_TOOL_ALLOWLIST.some((allowed) => allowed.command === value.command && sameArguments(allowed.args, args));
+  return canonicalAllowedHermesToolCall(value.command, args) !== null;
 }
 
 /** Validate and copy one model proposal; it still remains pending for confirmation. */
@@ -195,8 +210,9 @@ export function validateHermesToolCall(value: unknown): HermesToolCall {
     || Object.hasOwn(value, 'cwd')) {
     throw new HermesError('invalid-response');
   }
-  if (!isAllowedHermesToolCall(value)) throw new HermesError('tool-not-allowed');
-  return { command: value.command, args: [...value.args] };
+  const canonical = canonicalAllowedHermesToolCall(value.command, value.args as string[]);
+  if (!canonical) throw new HermesError('tool-not-allowed');
+  return canonical;
 }
 
 /** Validate the small JSON protocol returned by Hermes. */
